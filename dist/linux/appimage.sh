@@ -54,4 +54,5 @@ echo -e "export LC_ALL=C\nexport FONTCONFIG_PATH=/etc/fonts" >> AppDir/apprun-ho
 VERSION="${GITVERSION}" ./mkappimage.AppImage --appimage-extract-and-run "${GITHUB_WORKSPACE}"/AppDir
 
 mkdir -p "${GITHUB_WORKSPACE}"/artifacts/
-mv Cemu-"${GITVERSION}"-x86_64.AppImage "${GITHUB_WORKSPACE}"/artifacts/
+# mkappimage names the file after the desktop entry (Inkwell); CI expects Cemu-*
+mv ./*-"${GITVERSION}"-x86_64.AppImage "${GITHUB_WORKSPACE}"/artifacts/Cemu-"${GITVERSION}"-x86_64.AppImage

@@ -199,7 +199,8 @@ jobs:
     - name: "Install system dependencies"
       run: |
         brew update
-        brew install ninja nasm automake libtool
+        # mono runs NuGet for the vcpkg binary cache; macos-15 images don't ship it
+        brew install ninja nasm automake libtool mono
 
     - name: "Install molten-vk"
       run: |
