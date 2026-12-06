@@ -1,4 +1,5 @@
 #!/bin/bash
+export ARCH=x86_64
 
 if [[ -z "${GITHUB_WORKSPACE}" ]]; then
 	export GITHUB_WORKSPACE="."
