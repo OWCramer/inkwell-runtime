@@ -58,7 +58,7 @@ WindowInfo& gui_getWindowInfo()
 void gui_updateWindowTitles(bool isIdle, bool isLoading, double fps)
 {
     std::string windowText;
-    windowText = BUILD_VERSION_WITH_NAME_STRING;
+    windowText = "Inkwell";
 
 	if (isIdle)
 	{
@@ -68,11 +68,15 @@ void gui_updateWindowTitles(bool isIdle, bool isLoading, double fps)
 	}
 	if (isLoading)
 	{
-        windowText.append(" - loading...");
 		if (g_mainFrame)
 			g_mainFrame->AsyncSetTitle(windowText);
 		return;
 	}
+#ifndef INKWELL_DETAILED_TITLE
+	if (g_mainFrame)
+		g_mainFrame->AsyncSetTitle(windowText);
+	return;
+#endif
 
 	const char* renderer = "";
 	if(g_renderer)

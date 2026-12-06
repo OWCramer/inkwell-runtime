@@ -400,8 +400,9 @@ bool iosuCrypto_addClientCertificate(void* sslctx, sint32 certificateId)
 			return true;
 		}
 	}
-	cemuLog_log(LogType::Force, "Certificate not found (verify required files for online mode or disable online mode)");
-	return false;
+	// Inkwell: connect without a client certificate when the console's is not available.
+	cemuLog_log(LogType::Force, "Inkwell: client certificate {} not available, connecting without it", certificateId);
+	return true;
 }
 
 bool iosuCrypto_addCACertificate(void* sslctx, sint32 certificateId)
@@ -417,7 +418,10 @@ bool iosuCrypto_addCACertificate(void* sslctx, sint32 certificateId)
 			return true;
 		}
 	}
-	return false;
+	// Inkwell: a missing CA is not fatal. Peer verification then fails on its own unless
+	// SSL verification is disabled for the network, which the launcher decides.
+	cemuLog_log(LogType::Force, "Inkwell: CA certificate {} not available", certificateId);
+	return true;
 }
 
 bool iosuCrypto_addCustomCACertificate(void* sslctx, uint8* certData, sint32 certLength)
@@ -635,10 +639,13 @@ sint32 iosuCrypt_checkRequirementsForOnlineMode(std::string& additionalErrorInfo
 	for (const auto& c : g_certificates)
 	{
 		std::string subPath = fmt::format("sys/title/0005001b/10054000/content/{}", boost::nowide::narrow(c.name));
+		// Inkwell: system certificates are optional. Our network does not ask for Wii U client
+		// certificates, so players without a console can go online with otp/seeprom alone.
 		if (iosuCrypto_checkRequirementMLCFile(subPath, additionalErrorInfo) == false)
 		{
-			cemuLog_log(LogType::Force, "Missing dumped file for online mode: {}", subPath);
-			return IOS_CRYPTO_ONLINE_REQ_MISSING_FILE;
+			cemuLog_log(LogType::Force, "Inkwell: system certificate not present, continuing without it: {}", subPath);
+			additionalErrorInfo.clear();
+			continue;
 		}
 
 		if (*c.key)
@@ -646,8 +653,8 @@ sint32 iosuCrypt_checkRequirementsForOnlineMode(std::string& additionalErrorInfo
 			std::string subPath = fmt::format("sys/title/0005001b/10054000/content/{}", boost::nowide::narrow(c.key));
 			if (iosuCrypto_checkRequirementMLCFile(subPath, additionalErrorInfo) == false)
 			{
-				cemuLog_log(LogType::Force, "Missing dumped file for online mode: {}", subPath);
-				return IOS_CRYPTO_ONLINE_REQ_MISSING_FILE;
+				cemuLog_log(LogType::Force, "Inkwell: certificate key not present, continuing without it: {}", subPath);
+				additionalErrorInfo.clear();
 			}
 		}
 	}

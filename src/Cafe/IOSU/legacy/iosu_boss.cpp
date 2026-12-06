@@ -316,7 +316,7 @@ namespace iosu
 		{
 			cemuLog_logDebug(LogType::Force, "sslctx_function: adding client cert: {}", (int)task_settings->settings[TaskSetting::kClientCert]);
 			if (!iosuCrypto_addClientCertificate(sslctx, task_settings->settings[TaskSetting::kClientCert]))
-				assert_dbg();
+				cemuLog_log(LogType::Force, "Failed to load client certificate");
 
 			uint32 location = TaskSetting::kCACert;
 			for (int i = 0; i < 3; ++i)
@@ -327,7 +327,6 @@ namespace iosu
 					if (!iosuCrypto_addCACertificate(sslctx, task_settings->settings[location]))
 					{
 						cemuLog_log(LogType::Force, "Failed to load CA certificate file");
-						assert_dbg();
 					}
 				}
 
@@ -339,13 +338,11 @@ namespace iosu
 			if (!iosuCrypto_addCACertificate(sslctx, 105))
 			{
 				cemuLog_log(LogType::Force, "Failed to load certificate file");
-				assert_dbg();
 			}
 
 			if (!iosuCrypto_addClientCertificate(sslctx, 3))
 			{
 				cemuLog_log(LogType::Force, "Failed to load client certificate file");
-				assert_dbg();
 			}
 		}
 

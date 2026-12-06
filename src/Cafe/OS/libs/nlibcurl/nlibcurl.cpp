@@ -21,6 +21,7 @@
 #include "Cafe/OS/common/PPCConcurrentQueue.h"
 #include "Common/FileStream.h"
 #include "config/ActiveSettings.h"
+#include "config/NetworkSettings.h"
 
 namespace nlibcurl
 {
@@ -966,6 +967,9 @@ CURLcode ssl_ctx_callback(CURL* curl, void* sslctx, void* param)
 	}
 
 	uint32 flags = ppcCurl->nsslVerifyOptions;
+	// Inkwell: a network that disables SSL verification (self-hosted, no Nintendo CAs) applies to game requests too
+	if (IsNetworkServiceSSLDisabled(ActiveSettings::GetNetworkService()))
+		flags &= ~(NSSL_VERIFY_PEER | NSSL_VERIFY_HOSTNAME);
 	if (HAS_FLAG(flags, NSSL_VERIFY_PEER))
 	{
 		::SSL_CTX_set_cipher_list((SSL_CTX*)sslctx, "AES256-SHA"); // TLS_RSA_WITH_AES_256_CBC_SHA (in CURL it's called rsa_aes_256_sha)
@@ -1214,6 +1218,8 @@ void export_curl_easy_setopt(PPCInterpreter_t* hCPU)
 		{
 			uint32 flags = parameter.GetMPTR();
 			curl->nsslVerifyOptions = flags;
+			if (IsNetworkServiceSSLDisabled(ActiveSettings::GetNetworkService()))
+				flags &= ~(NSSL_VERIFY_PEER | NSSL_VERIFY_HOSTNAME);
 
 			if (HAS_FLAG(flags, NSSL_VERIFY_PEER))
 				::curl_easy_setopt(curlObj, CURLOPT_SSL_VERIFYPEER, 1);

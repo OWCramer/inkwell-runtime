@@ -1715,8 +1715,16 @@ void MainWindow::SetFullScreen(bool state)
 		SetMenuVisible(true);
 }
 
+static bool InkwellKioskMode()
+{
+	// Inkwell: started by the launcher with a game, so no emulator UI at all
+	return LaunchSettings::GetLoadFile().has_value() || LaunchSettings::GetLoadTitleID().has_value();
+}
+
 void MainWindow::SetMenuVisible(bool state)
 {
+	if (InkwellKioskMode())
+		state = false;
 	if (m_menu_visible == state)
 		return;
 
@@ -2280,8 +2288,16 @@ void MainWindow::RecreateMenu()
 
 	m_menuBar->Append(helpMenu, _("&Help"));
 
-	SetMenuBar(m_menuBar);
-	m_menu_visible = true;
+	if (InkwellKioskMode())
+	{
+		SetMenuBar(nullptr);
+		m_menu_visible = false;
+	}
+	else
+	{
+		SetMenuBar(m_menuBar);
+		m_menu_visible = true;
+	}
 
 	if (m_game_launched)
 	{

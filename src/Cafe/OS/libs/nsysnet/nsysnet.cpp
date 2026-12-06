@@ -2155,7 +2155,12 @@ namespace nsysnet
 		uint8* certificateData = iosuCrypto_getCertificateDataById(serverCertId, &certificateSize);
 		if (certificateData == nullptr)
 		{
-			cemu_assert_debug(false);
+			// Inkwell: certificate not dumped, export an empty one
+			cemuLog_log(LogType::Force, "NSSLExportInternalServerCertificate: certificate {} not available", serverCertId);
+			*outputSize = 0;
+			*certType = 0;
+			osLib_returnFromFunction(hCPU, NSSL_OK);
+			return;
 		}
 
 		if( output )
@@ -2181,7 +2186,14 @@ namespace nsysnet
 		uint8* certificateData = iosuCrypto_getCertificateDataById(serverCertId, &certificateSize);
 		if (certificateData == nullptr)
 		{
-			assert_dbg(); // todo
+			// Inkwell: certificate not dumped, export an empty one
+			cemuLog_log(LogType::Force, "NSSLExportInternalClientCertificate: certificate {} not available", serverCertId);
+			*outputSize = 0;
+			*certType = 0;
+			*pkeyOutputSize = 0;
+			*pkeyCertType = 0;
+			osLib_returnFromFunction(hCPU, NSSL_OK);
+			return;
 		}
 		if (output)
 			memcpy(output, certificateData, certificateSize);
@@ -2193,7 +2205,10 @@ namespace nsysnet
 		uint8* pkeyData = iosuCrypto_getCertificatePrivateKeyById(serverCertId, &pkeySize);
 		if (pkeyData == nullptr)
 		{
-			assert_dbg(); // todo
+			*pkeyOutputSize = 0;
+			*pkeyCertType = 0;
+			osLib_returnFromFunction(hCPU, NSSL_OK);
+			return;
 		}
 		if (pkeyOutput)
 			memcpy(pkeyOutput, pkeyData, pkeySize);
