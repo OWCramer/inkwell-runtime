@@ -95,6 +95,23 @@ int SDLControllerProvider::get_index(size_t guid_index, const SDL_JoystickGUID& 
 {
 	size_t index = 0;
 
+	// Inkwell: an all-zero GUID means "the Nth connected controller, whatever it is", so the
+	// launcher can configure input without knowing the player's hardware in advance.
+	SDL_JoystickGUID any{};
+	if (memcmp(&guid, &any, sizeof(any)) == 0)
+	{
+		TempState lock(SDL_LockJoysticks, SDL_UnlockJoysticks);
+		for (int i = 0; i < SDL_NumJoysticks(); ++i)
+		{
+			if (!SDL_IsGameController(i))
+				continue;
+			if (index == guid_index)
+				return i;
+			++index;
+		}
+		return -1;
+	}
+
 	TempState lock(SDL_LockJoysticks, SDL_UnlockJoysticks);
 	for (int i = 0; i < SDL_NumJoysticks(); ++i)
 	{

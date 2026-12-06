@@ -10,6 +10,8 @@ an emulator. Changes from upstream:
   HTTPS requests too. NSSL certificate exports report an empty certificate instead of trapping.
 - **No emulator UI when started by the launcher.** With `--game`/`--title-id` the menu bar
   is never shown, and the window title is just "Inkwell".
+- **Any-controller input.** An SDL controller entry whose GUID is all zeros binds to the Nth
+  connected controller of any model, so the launcher can write input profiles up front.
 - **Branding.** Inkwell icon and app name on macOS, Windows and Linux.
 - **CI.** `.github/workflows/inkwell.yml` builds Windows, macOS and Linux packages for the
   launcher's update manifest; `inkwell-v*` tags publish a release.
