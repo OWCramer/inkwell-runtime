@@ -4,6 +4,13 @@
 
 #if BOOST_OS_WINDOWS
 #include <iphlpapi.h>
+#else
+#include <ifaddrs.h>
+#include <net/if.h>
+#include <netinet/in.h>
+#include <arpa/inet.h>
+#include <sys/socket.h>
+#include <unistd.h>
 #endif
 
 // AC lib (manages internet connection)
@@ -81,10 +88,59 @@ void _GetLocalIPAndSubnetMask(uint32& localIp, uint32& subnetMask)
 	_GetLocalIPAndSubnetMaskFallback(localIp, subnetMask);
 }
 #else
+// Inkwell: the console's LAN address is what other players on the same network connect to,
+// so report the real one instead of a fixed 192.168.0.100.
 void _GetLocalIPAndSubnetMask(uint32& localIp, uint32& subnetMask)
 {
-	cemuLog_logDebug(LogType::Force, "_GetLocalIPAndSubnetMask(): Not implemented");
-	_GetLocalIPAndSubnetMaskFallback(localIp, subnetMask);
+	// The address of the interface with the default route: connecting a UDP socket sends nothing.
+	in_addr_t routed = 0;
+	int s = socket(AF_INET, SOCK_DGRAM, 0);
+	if (s >= 0)
+	{
+		sockaddr_in remote{};
+		remote.sin_family = AF_INET;
+		remote.sin_port = htons(53);
+		remote.sin_addr.s_addr = inet_addr("8.8.8.8");
+		sockaddr_in local{};
+		socklen_t localLen = sizeof(local);
+		if (connect(s, (sockaddr*)&remote, sizeof(remote)) == 0 && getsockname(s, (sockaddr*)&local, &localLen) == 0)
+			routed = local.sin_addr.s_addr;
+		close(s);
+	}
+	ifaddrs* list = nullptr;
+	if (getifaddrs(&list) != 0)
+	{
+		cemuLog_log(LogType::Force, "Failed to acquire local IP and subnet mask");
+		_GetLocalIPAndSubnetMaskFallback(localIp, subnetMask);
+		return;
+	}
+	// Prefer the routed interface; otherwise the first usable IPv4 interface.
+	const ifaddrs* found = nullptr;
+	for (const ifaddrs* it = list; it; it = it->ifa_next)
+	{
+		if (!it->ifa_addr || it->ifa_addr->sa_family != AF_INET || !it->ifa_netmask)
+			continue;
+		if (!(it->ifa_flags & IFF_UP) || !(it->ifa_flags & IFF_RUNNING) || (it->ifa_flags & IFF_LOOPBACK))
+			continue;
+		if (!found)
+			found = it;
+		if (((const sockaddr_in*)it->ifa_addr)->sin_addr.s_addr == routed)
+		{
+			found = it;
+			break;
+		}
+	}
+	if (found)
+	{
+		localIp = ntohl(((const sockaddr_in*)found->ifa_addr)->sin_addr.s_addr);
+		subnetMask = ntohl(((const sockaddr_in*)found->ifa_netmask)->sin_addr.s_addr);
+	}
+	freeifaddrs(list);
+	if (!found)
+	{
+		cemuLog_logDebug(LogType::Force, "_GetLocalIPAndSubnetMask(): Failed to find network IP and subnet mask");
+		_GetLocalIPAndSubnetMaskFallback(localIp, subnetMask);
+	}
 }
 #endif
 

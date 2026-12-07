@@ -12,6 +12,9 @@ an emulator. Changes from upstream:
   is never shown, and the window title is just "Inkwell".
 - **Any-controller input.** An SDL controller entry whose GUID is all zeros binds to the Nth
   connected controller of any model, so the launcher can write input profiles up front.
+- **Real LAN address on macOS and Linux.** `nn_ac` reported a fixed 192.168.0.100 outside
+  Windows, so players on the same home network could not connect directly (error 118-0006).
+  It now reports the address and subnet of the interface with the default route.
 - **Branding.** Inkwell icon and app name on macOS, Windows and Linux.
 - **CI.** `.github/workflows/inkwell.yml` builds Windows, macOS and Linux packages for the
   launcher's update manifest; `inkwell-v*` tags publish a release.
